@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coverage Analysis Agent - Results Viewer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .upload-section {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            display: inline-block;
+            width: 100%;
+        }
+
+        .file-input-wrapper input[type="file"] {
+            display: none;
+        }
+
+        .file-input-label {
+            display: block;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-align: center;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .file-input-label:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .instructions {
+            margin-top: 15px;
+            padding: 15px;
+            background: #f3f4f6;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            color: #4b5563;
+        }
+
+        .results-container {
+            display: none;
+        }
+
+        .results-container.visible {
+            display: block;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: #6b7280;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1f2937;
+        }
+
+        .stat-value.coverage {
+            color: #667eea;
+        }
+
+        .stat-value.time {
+            color: #f59e0b;
+        }
+
+        .stat-value.probability {
+            color: #10b981;
+        }
+
+        .suggestions-section {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            color: #1f2937;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .suggestion-card {
+            background: #f9fafb;
+            border-left: 4px solid #667eea;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 15px;
+            transition: all 0.2s;
+        }
+
+        .suggestion-card:hover {
+            transform: translateX(5px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .suggestion-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 15px;
+        }
+
+        .suggestion-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #1f2937;
+            flex: 1;
+        }
+
+        .priority-badge {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-left: 10px;
+            white-space: nowrap;
+        }
+
+        .priority-high {
+            background: #fef2f2;
+            color: #dc2626;
+        }
+
+        .priority-medium {
+            background: #fffbeb;
+            color: #f59e0b;
+        }
+
+        .priority-low {
+            background: #f0fdf4;
+            color: #10b981;
+        }
+
+        .suggestion-description {
+            color: #4b5563;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+
+        .test-outline {
+            background: white;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 10px;
+        }
+
+        .test-outline h4 {
+            font-size: 0.9rem;
+            color: #6b7280;
+            margin-bottom: 10px;
+        }
+
+        .test-step {
+            padding: 8px 12px;
+            margin: 5px 0;
+            background: #f3f4f6;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            color: #374151;
+        }
+
+        .dependencies {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .dependency-tag {
+            padding: 4px 10px;
+            background: #ede9fe;
+            color: #7c3aed;
+            border-radius: 12px;
+            font-size: 0.85rem;
+        }
+
+        .reasoning {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #e5e7eb;
+            color: #6b7280;
+            font-size: 0.9rem;
+        }
+
+        .error-message {
+            background: #fef2f2;
+            border-left: 4px solid #dc2626;
+            color: #991b1b;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+
+        .predictions-section {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+
+        .recommendation {
+            padding: 12px;
+            background: #f0fdf4;
+            border-left: 3px solid #10b981;
+            border-radius: 6px;
+            margin: 10px 0;
+            color: #065f46;
+        }
+
+        .difficulty-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-right: 8px;
+        }
+
+        .difficulty-easy {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .difficulty-medium {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .difficulty-hard {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔬 Coverage Analysis Agent</h1>
+            <p>AI-Powered Chip Verification Coverage Closure Assistant</p>
+        </div>
+
+        <div class="upload-section">
+            <div class="file-input-wrapper">
+                <input type="file" id="fileInput" accept=".json" />
+                <label for="fileInput" class="file-input-label">
+                    📁 Upload Analysis Results JSON
+                </label>
+            </div>
+            <div class="instructions">
+                <strong>Instructions:</strong>
+                <ol style="margin-left: 20px; margin-top: 10px;">
+                    <li>Run the analysis: <code>python coverage_agent.py examples/dma_coverage_report.txt</code></li>
+                    <li>Upload the generated JSON file (default: output/coverage_analysis.json)</li>
+                    <li>Explore the AI-generated suggestions below</li>
+                </ol>
+            </div>
+        </div>
+
+        <div id="results" class="results-container">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Overall Coverage</div>
+                    <div class="stat-value coverage" id="overallCoverage">--</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Uncovered Bins</div>
+                    <div class="stat-value" id="uncoveredCount">--</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Est. Time to Closure</div>
+                    <div class="stat-value time" id="estimatedTime">--</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Closure Probability</div>
+                    <div class="stat-value probability" id="closureProbability">--</div>
+                </div>
+            </div>
+
+            <div class="predictions-section">
+                <h2 class="section-title">📊 Closure Predictions</h2>
+                <div id="recommendations"></div>
+            </div>
+
+            <div class="suggestions-section">
+                <h2 class="section-title">💡 AI-Generated Test Suggestions</h2>
+                <div id="suggestions"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const results = document.getElementById('results');
+
+        fileInput.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            try {
+                const text = await file.text();
+                const data = JSON.parse(text);
+                displayResults(data);
+                
+                // Update label
+                const label = document.querySelector('.file-input-label');
+                label.textContent = `✓ ${file.name} loaded`;
+            } catch (error) {
+                displayError(`Failed to parse JSON: ${error.message}`);
+            }
+        });
+
+        function displayResults(data) {
+            // Display stats
+            document.getElementById('overallCoverage').textContent = 
+                `${data.coverage_data.overall_coverage.toFixed(1)}%`;
+            document.getElementById('uncoveredCount').textContent = 
+                data.coverage_data.uncovered_bins.length;
+            document.getElementById('estimatedTime').textContent = 
+                `${data.predictions.estimated_time_to_closure_days} days`;
+            document.getElementById('closureProbability').textContent = 
+                `${(data.predictions.closure_probability * 100).toFixed(0)}%`;
+
+            // Display recommendations
+            const recContainer = document.getElementById('recommendations');
+            recContainer.innerHTML = data.predictions.recommendations
+                .map(rec => `<div class="recommendation">✓ ${rec}</div>`)
+                .join('');
+
+            // Display suggestions
+            const suggestionsContainer = document.getElementById('suggestions');
+            if (data.suggestions && data.suggestions.length > 0) {
+                suggestionsContainer.innerHTML = data.suggestions
+                    .map((s, i) => `
+                        <div class="suggestion-card">
+                            <div class="suggestion-header">
+                                <div class="suggestion-title">
+                                    ${i + 1}. ${s.target_bin}
+                                </div>
+                                <div>
+                                    <span class="difficulty-badge difficulty-${s.difficulty}">
+                                        ${s.difficulty}
+                                    </span>
+                                    <span class="priority-badge priority-${s.priority}">
+                                        Score: ${s.priority_score}
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="suggestion-description">
+                                ${s.suggestion}
+                            </div>
+                            <div class="test-outline">
+                                <h4>📋 Test Steps:</h4>
+                                ${s.test_outline.map(step => 
+                                    `<div class="test-step">${step}</div>`
+                                ).join('')}
+                            </div>
+                            ${s.dependencies && s.dependencies.length > 0 ? `
+                                <div class="dependencies">
+                                    <strong>⚠️ Dependencies:</strong>
+                                    ${s.dependencies.map(dep => 
+                                        `<span class="dependency-tag">${dep}</span>`
+                                    ).join('')}
+                                </div>
+                            ` : ''}
+                            <div class="reasoning">
+                                <strong>💭 Reasoning:</strong> ${s.reasoning}
+                            </div>
+                        </div>
+                    `).join('');
+            } else {
+                suggestionsContainer.innerHTML = '<p style="color: #6b7280;">No suggestions available. Make sure to run the analysis with an API key.</p>';
+            }
+
+            results.classList.add('visible');
+        }
+
+        function displayError(message) {
+            results.innerHTML = `
+                <div class="error-message">
+                    <strong>❌ Error:</strong> ${message}
+                </div>
+            `;
+            results.classList.add('visible');
+        }
+    </script>
+</body>
+</html>
